@@ -2,6 +2,7 @@
 
 namespace Joomla\AI\Tests\OpenAIProvider;
 
+use Joomla\AI\Exception\AIException;
 use Joomla\AI\Exception\AuthenticationException;
 use Joomla\AI\Exception\InvalidArgumentException;
 use Joomla\AI\Exception\ProviderException;
@@ -293,6 +294,42 @@ class ChatTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $provider->vision('What is this?', 'https://example.com/cat.png', ['model' => 'gpt-3.5-turbo']);
+    }
+
+    public function testChatModeratesNewUserTurnsFromMessages(): void
+    {
+        $provider = new OpenAIProvider(['api_key' => 'k', 'max_retries' => 0], $this->routingHttpFactory([
+            'POST https://api.openai.com/v1/moderations' => ['results' => [['flagged' => true]]],
+            'POST https://api.openai.com/v1/chat/completions' => ['choices' => [['message' => ['role' => 'assistant', 'content' => 'ok'], 'finish_reason' => 'stop']]],
+        ]));
+
+        // A turn that only sends tool results has no new user input
+        $provider->chat('', ['messages' => [
+            ['role' => 'user', 'content' => 'Weather?'],
+            ['role' => 'assistant', 'content' => null, 'tool_calls' => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => 'weather', 'arguments' => '{}']]]],
+            ['role' => 'tool', 'tool_call_id' => 'c1', 'content' => 'Sunny'],
+        ]]);
+        $this->assertSame('POST https://api.openai.com/v1/chat/completions', $this->requests[0]['method'] . ' ' . $this->requests[0]['url']);
+
+        try {
+            $provider->chat('Harmless', ['messages' => [
+                ['role' => 'user', 'content' => 'Old turn'],
+                ['role' => 'assistant', 'content' => 'Answer'],
+                ['role' => 'user', 'content' => 'First new'],
+                ['role' => 'user', 'content' => [
+                    ['type' => 'text', 'text' => 'Second new'],
+                    ['type' => 'image_url', 'image_url' => ['url' => 'https://example.com/a.png', 'detail' => 'low']],
+                ]],
+            ]]);
+            $this->fail('Flagged input was sent');
+        } catch (AIException $e) {
+            $this->assertCount(2, $this->requests);
+            $this->assertSame([
+                ['type' => 'text', 'text' => 'First new'],
+                ['type' => 'text', 'text' => 'Second new'],
+                ['type' => 'image_url', 'image_url' => ['url' => 'https://example.com/a.png']],
+            ], $this->sentJson(1)['input']);
+        }
     }
 
     private function createJsonResponse(array $payload, int $status = 200): HttpResponse

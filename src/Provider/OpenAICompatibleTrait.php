@@ -455,7 +455,7 @@ trait OpenAICompatibleTrait
             return $this->consumeStream($this->chatStream($message, $options), $options['on_chunk'] ?? null);
         }
 
-        $this->assertNotFlagged($message);
+        $this->assertNotFlagged($this->getModerationInput($message, $options));
 
         $payload = $this->buildChatRequestPayload($message, $options);
 
@@ -474,7 +474,7 @@ trait OpenAICompatibleTrait
     public function chatStream(string $message, array $options = []): \Generator
     {
         $this->assertNoToolsWhenStreaming($options);
-        $this->assertNotFlagged($message);
+        $this->assertNotFlagged($this->getModerationInput($message, $options));
 
         $payload = $this->buildChatRequestPayload($message, ['stream' => true] + $options);
         $payload['stream'] = true;
@@ -551,6 +551,43 @@ trait OpenAICompatibleTrait
         }
 
         return $this->prependSystemMessage($messages, $options);
+    }
+
+    /**
+     * Get the new user input of a chat request for moderation: the message, or with the "messages"
+     * option the user turns after the last assistant or tool turn (text and image URLs).
+     *
+     * @param   string  $message  The user message
+     * @param   array   $options  Request options
+     *
+     * @return  string|array  The message, or a list of text and image_url parts
+     * @since   __DEPLOY_VERSION__
+     */
+    private function getModerationInput(string $message, array $options): string|array
+    {
+        if (!isset($options['messages'])) {
+            return $message;
+        }
+
+        $messages = array_values((array) $options['messages']);
+        $input    = [];
+
+        for ($i = count($messages) - 1; $i >= 0 && ($messages[$i]['role'] ?? null) === 'user'; $i--) {
+            $content = $messages[$i]['content'] ?? [];
+            $parts   = [];
+
+            foreach (is_string($content) ? [['type' => 'text', 'text' => $content]] : (array) $content as $part) {
+                if (($part['type'] ?? null) === 'text' && ($part['text'] ?? '') !== '') {
+                    $parts[] = ['type' => 'text', 'text' => $part['text']];
+                } elseif (($part['type'] ?? null) === 'image_url' && isset($part['image_url']['url'])) {
+                    $parts[] = ['type' => 'image_url', 'image_url' => ['url' => $part['image_url']['url']]];
+                }
+            }
+
+            $input = array_merge($parts, $input);
+        }
+
+        return $input;
     }
 
     /**

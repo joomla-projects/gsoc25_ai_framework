@@ -403,13 +403,8 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
         $options['model'] ??= $this->getOption('model', 'gpt-4o-mini');
 
         $this->assertModelCapable($options['model'], 'vision', 'vision');
-        $this->assertNotFlagged([
-            ['type' => 'text', 'text' => $message],
-            ['type' => 'image_url', 'image_url' => ['url' => $image]],
-        ]);
 
-        // The question is moderated above together with the image
-        return $this->chat('', $this->addVisionMessage($message, $image, $options));
+        return $this->chat($message, $this->addVisionMessage($message, $image, $options));
     }
 
     /**
@@ -605,7 +600,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
      *
      * @param   array  $moderationResult  Result from moderate() method
      *
-     * @return  bool
+     * @return  bool  True if any of the moderated inputs is flagged
      * @since   __DEPLOY_VERSION__
      */
     public function isContentFlagged(array $moderationResult): bool
@@ -614,7 +609,13 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
             throw InvalidArgumentException::invalidParameter('moderation[results]', $moderationResult, 'openai', 'Moderation result must contain valid results array.');
         }
 
-        return $moderationResult['results'][0]['flagged'] ?? false;
+        foreach ($moderationResult['results'] as $result) {
+            if (!empty($result['flagged'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
