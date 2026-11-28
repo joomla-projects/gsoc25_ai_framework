@@ -232,7 +232,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
      */
     private function buildChatRequestPayload(string $message, array $options = []): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', self::DEFAULT_MODEL);
+        $model = $options['model'] ?? $this->getOption('model', self::DEFAULT_MODEL);
         $maxTokens = $options['max_tokens'] ?? 1024;
 
         $messages = $options['messages'] ?? [
@@ -413,7 +413,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
      */
     private function buildVisionRequestPayload(string $message, string $image, array $options = []): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', self::DEFAULT_MODEL);
+        $model = $options['model'] ?? $this->getOption('model', self::DEFAULT_MODEL);
         $maxTokens = $options['max_tokens'] ?? 1024;
 
         // Determine image format and validate

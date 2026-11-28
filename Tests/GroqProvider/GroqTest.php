@@ -78,8 +78,7 @@ class GroqTest extends TestCase
         ]]], ['model' => 'llama-3.3-70b-versatile']);
 
         $provider->chat('one');
-        $provider->setDefaultModel('llama-3.1-8b-instant');
-        $response = $provider->chat('two');
+        $response = $provider->chat('two', ['model' => 'llama-3.1-8b-instant']);
 
         $this->assertSame('llama-3.3-70b-versatile', $this->sentJson(0)['model']);
         $this->assertSame('llama-3.1-8b-instant', $this->sentJson(1)['model']);

@@ -222,7 +222,7 @@ class GrokProvider extends AbstractProvider implements ProviderInterface, ChatIn
     private function buildChatRequestPayload(string $message, array $options): array
     {
         $payload = [
-            'model' => $options['model'] ?? $this->defaultModel ?? $this->getOption('model', self::DEFAULT_MODEL),
+            'model' => $options['model'] ?? $this->getOption('model', self::DEFAULT_MODEL),
             'messages' => $this->buildChatMessages($message, $options),
         ];
 

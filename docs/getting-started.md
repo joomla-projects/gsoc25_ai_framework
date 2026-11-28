@@ -150,13 +150,14 @@ echo "Vision analysis: " . $vision->getContent() . "\n";
 
 ## Setting Default Models
 
-Avoid repeating model names by setting defaults:
+Avoid repeating model names by setting defaults when the provider is created:
 
 ```php
-$openai = (new AIFactory())->getAI('openai', ['api_key' => getenv('OPENAI_API_KEY')]);
-
-// Set a default model for chat and vision requests; images, speech and transcription keep their own defaults
-$openai->setDefaultModel('gpt-4o-mini');
+$openai = (new AIFactory())->getAI('openai', [
+    'api_key' => getenv('OPENAI_API_KEY'),
+    'model' => 'gpt-4o-mini',      // chat and vision
+    'image_model' => 'dall-e-3',   // images; speech_model and transcription_model work the same way
+]);
 
 // These will use gpt-4o-mini
 $response1 = $openai->chat("Hello!");
@@ -164,12 +165,6 @@ $response2 = $openai->chat("How are you?");
 
 // Override the default for one request
 $response3 = $openai->chat("Complex task", ['model' => 'gpt-4o']);
-
-// Back to default
-$response4 = $openai->chat("Simple task");
-
-// Clear the default
-$openai->unsetDefaultModel();
 ```
 
 ## Error Handling

@@ -510,7 +510,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
     {
         $this->validateConnection();
 
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', 'tinyllama');
+        $model = $options['model'] ?? $this->getOption('model', 'tinyllama');
         $this->ensureModelAvailable($model);
 
         if (isset($options['messages'])) {
@@ -818,7 +818,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
     {
         $this->validateConnection();
 
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', 'tinyllama');
+        $model = $options['model'] ?? $this->getOption('model', 'tinyllama');
         $this->ensureModelAvailable($model);
 
         $payload = [

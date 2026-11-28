@@ -237,7 +237,7 @@ class GroqProvider extends AbstractProvider implements ProviderInterface, ChatIn
         }
 
         $payload = [
-            'model' => $options['model'] ?? $this->defaultModel ?? $this->getOption('model', self::DEFAULT_MODEL),
+            'model' => $options['model'] ?? $this->getOption('model', self::DEFAULT_MODEL),
             'messages' => $this->buildChatMessages($message, $options),
         ];
 

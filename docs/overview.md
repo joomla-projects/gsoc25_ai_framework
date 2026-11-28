@@ -68,8 +68,7 @@ All exceptions extend [`AIException`](../src/Exception/AIException.php):
 The model for a call is chosen in this order:
 
 1. `model` in the call's options
-2. The default set with `setDefaultModel()`
-3. The `model` option given when the provider was created
-4. The provider's built-in default for that capability
+2. The `model` option given when the provider was created
+3. The provider's built-in default for that capability
 
-Steps 2 and 3 only set the chat model, which most providers also use for vision. Image, speech and transcription calls skip them and use the provider's own options instead, such as `image_model`, `speech_model` and `transcription_model`.
+Step 2 only sets the chat model, which most providers also use for vision. Image, speech and transcription calls skip it and use the provider's own options instead, such as `image_model`, `speech_model` and `transcription_model`.

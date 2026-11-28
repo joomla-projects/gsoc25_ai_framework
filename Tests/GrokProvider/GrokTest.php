@@ -54,14 +54,12 @@ class GrokTest extends TestCase
 
     public function testModelPrecedence(): void
     {
-        $provider = $this->provider([self::CHAT => ['sequence' => [$this->completion('a'), $this->completion('b'), $this->completion('c')]]], ['model' => 'grok-4.3']);
+        $provider = $this->provider([self::CHAT => ['sequence' => [$this->completion('a'), $this->completion('b')]]], ['model' => 'grok-4.3']);
 
         $provider->chat('one');
-        $provider->setDefaultModel('grok-4.5');
-        $provider->chat('two');
-        $provider->chat('three', ['model' => 'grok-4.6']);
+        $provider->chat('two', ['model' => 'grok-4.6']);
 
-        $this->assertSame(['grok-4.3', 'grok-4.5', 'grok-4.6'], array_map(fn ($i) => $this->sentJson($i)['model'], [0, 1, 2]));
+        $this->assertSame(['grok-4.3', 'grok-4.6'], array_map(fn ($i) => $this->sentJson($i)['model'], [0, 1]));
     }
 
     public function testLengthFinishReasonGives206(): void
@@ -228,7 +226,7 @@ class GrokTest extends TestCase
         $provider = $this->provider([self::IMAGES => ['sequence' => [
             ['data' => [['b64_json' => base64_encode('img1')], ['b64_json' => base64_encode('img2')]]],
             ['data' => [['url' => 'https://imgen.x.ai/a.jpg', 'revised_prompt' => 'A red bicycle']]],
-        ]]]);
+        ]]], ['model' => 'grok-4.7']);
 
         $response = $provider->generateImage('A bicycle', ['n' => 2, 'response_format' => 'b64_json']);
 
@@ -236,10 +234,9 @@ class GrokTest extends TestCase
         $this->assertSame('b64_json', $response->getMetadata()['response_format']);
         $this->assertSame([base64_encode('img1'), base64_encode('img2')], json_decode($response->getContent(), true));
 
-        $provider->setDefaultModel('grok-4.7');
         $url = $provider->generateImage('A red bicycle');
 
-        // The chat default model is not used for images
+        // The chat model option is not used for images
         $this->assertSame('grok-imagine-image-2.0', $this->sentJson(1)['model']);
         $this->assertSame('https://imgen.x.ai/a.jpg', $url->getContent());
     }

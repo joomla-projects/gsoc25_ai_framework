@@ -400,7 +400,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
      */
     public function vision(string $message, string $image, array $options = []): Response
     {
-        $options['model'] ??= $this->defaultModel ?? $this->getOption('model', 'gpt-4o-mini');
+        $options['model'] ??= $this->getOption('model', 'gpt-4o-mini');
 
         $this->assertModelCapable($options['model'], 'vision', 'vision');
         $this->assertNotFlagged([
@@ -629,7 +629,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
      */
     private function buildChatRequestPayload(string $message, array $options = []): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', 'gpt-4o-mini');
+        $model = $options['model'] ?? $this->getOption('model', 'gpt-4o-mini');
 
         $payload = [
             'model' => $model,

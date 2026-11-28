@@ -54,14 +54,6 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
     protected HttpFactory $httpFactory;
 
     /**
-     * The default model to use for API requests.
-     *
-     * @var    string|null
-     * @since  __DEPLOY_VERSION__
-     */
-    protected ?string $defaultModel = null;
-
-    /**
      * PSR-3 logger
      *
      * @var    LoggerInterface|null
@@ -119,40 +111,6 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
     protected function getOption(string $key, mixed $default = null): mixed
     {
         return $this->options[$key] ?? $default;
-    }
-
-    /**
-     * Set the default model to use for API requests.
-     *
-     * @param   string  $model  The model name to set as default
-     * @since   __DEPLOY_VERSION__
-     */
-    public function setDefaultModel(string $model): static
-    {
-        $this->defaultModel = $model;
-        return $this;
-    }
-
-    /**
-     * Unset the default model, reverting to provider-specific defaults.
-     *
-     * @since   __DEPLOY_VERSION__
-     */
-    public function unsetDefaultModel(): static
-    {
-        $this->defaultModel = null;
-        return $this;
-    }
-
-    /**
-     * Get the current default model.
-     *
-     * @return  string|null  The current default model or null if not set
-     * @since   __DEPLOY_VERSION__
-     */
-    public function getDefaultModel(): ?string
-    {
-        return $this->defaultModel;
     }
 
     /**
