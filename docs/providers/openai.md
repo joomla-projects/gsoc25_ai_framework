@@ -28,7 +28,10 @@ use Joomla\AI\AIFactory;
 $openai = (new AIFactory())->getAI('openai', [
     'api_key' => getenv('OPENAI_API_KEY'), // Required: the key is only read from this option
     'base_url' => 'https://api.openai.com/v1', // Optional: custom endpoint
-    'model' => 'gpt-4o-mini', // Optional: default model
+    'model' => 'gpt-4o-mini', // Optional: default chat and vision model, also set by setDefaultModel()
+    'image_model' => 'dall-e-2', // Optional: default for image generation, edits and variations
+    'speech_model' => 'gpt-4o-mini-tts', // Optional: default text-to-speech model
+    'transcription_model' => 'gpt-4o-transcribe', // Optional: default transcription model (translation always uses whisper-1)
     'timeout' => 60, // Optional: request timeout in seconds
     'http_options' => [], // Optional: passed to HttpFactory::getHttp()
 ]);

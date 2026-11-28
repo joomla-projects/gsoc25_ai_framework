@@ -725,7 +725,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
      */
     private function buildImageRequestPayload(string $prompt, array $options): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', 'dall-e-2');
+        $model = $options['model'] ?? $this->getOption('image_model', 'dall-e-2');
 
         $this->assertModelCapable($model, 'image', 'image generation');
 
@@ -832,7 +832,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
      */
     private function buildImageVariationPayload(string $imagePath, array $options): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? 'dall-e-2';
+        $model = $options['model'] ?? $this->getOption('image_model', 'dall-e-2');
 
         $this->assertModelCapable($model, 'image-variation', 'image variation');
 
@@ -888,7 +888,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
      */
     private function buildImageEditPayload(string|array $images, string $prompt, array $options): array
     {
-        $model = $options['model'] ?? $this->defaultModel ??  $this->getOption('model', 'dall-e-2');
+        $model = $options['model'] ?? $this->getOption('image_model', 'dall-e-2');
 
         $this->assertModelCapable($model, 'image-edit', 'image editing');
 
@@ -1003,7 +1003,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
      */
     private function buildSpeechPayload(string $text, array $options): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', 'gpt-4o-mini-tts');
+        $model = $options['model'] ?? $this->getOption('speech_model', 'gpt-4o-mini-tts');
         $voice = $options['voice'] ?? $this->getOption('voice', 'alloy');
 
         // Validate model
@@ -1080,7 +1080,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
         // Validate audio file
         $this->validateAudioFile($audioFile);
 
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', 'gpt-4o-transcribe');
+        $model = $options['model'] ?? $this->getOption('transcription_model', 'gpt-4o-transcribe');
 
         // Validate model
         $this->assertModelCapable($model, 'transcription', 'transcription');
@@ -1187,7 +1187,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
         // Validate audio file
         $this->validateAudioFile($audioFile);
 
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', 'whisper-1');
+        $model = $options['model'] ?? 'whisper-1';
 
         // Validate model
         $this->assertModelCapable($model, 'translation', 'translation');

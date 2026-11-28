@@ -3,6 +3,7 @@
 namespace Joomla\AI\Tests\OpenAIProvider;
 
 use Joomla\AI\Provider\OpenAIProvider;
+use Joomla\AI\Tests\Stub\RoutingHttpTrait;
 use Joomla\Http\Http;
 use Joomla\Http\HttpFactory;
 use Joomla\Http\Response as HttpResponse;
@@ -10,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 class ModelTest extends TestCase
 {
+    use RoutingHttpTrait;
+
     public function testChatUsesDefaultModelWhenNotProvided()
     {
         // Test 1: Test chat uses default model when no model option supplied
@@ -76,10 +79,8 @@ class ModelTest extends TestCase
         $this->assertSame('gpt-4o-mini', $response->getMetadata()['model']);
     }
 
-    public function testGenerateImageUsesMethodDefaultAfterUnsetting()
+    public function testGenerateImageIgnoresChatDefaultModel()
     {
-        // Test 3: Test generateImage uses method default after unsetting provider default
-
         $moderationResponse = $this->createJsonResponse([
             'id' => 'modr-image-default',
             'model' => 'omni-moderation-latest',
@@ -96,13 +97,25 @@ class ModelTest extends TestCase
 
         $provider = $this->createProviderWithPostResponses($moderationResponse, $imageResponse);
         $provider->setDefaultModel('gpt-4o');
-        $provider->unsetDefaultModel();
 
         $response = $provider->generateImage('A playful kitten in space');
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('dall-e-2', $response->getMetadata()['model']);
         $this->assertSame(base64_encode('image-data'), $response->getContent());
+    }
+
+    public function testSpeechUsesSpeechModelOption()
+    {
+        $factory = $this->routingHttpFactory([
+            'POST https://api.openai.com/v1/moderations' => ['results' => [['flagged' => false]]],
+            'POST https://api.openai.com/v1/audio/speech' => new HttpResponse('php://memory', 200, ['Content-Type' => 'audio/mpeg']),
+        ]);
+
+        $provider = new OpenAIProvider(['api_key' => 'test-api-key', 'model' => 'gpt-4o', 'speech_model' => 'tts-1'], $factory);
+        $provider->speech('Hello');
+
+        $this->assertSame('tts-1', $this->sentJson(1)['model']);
     }
 
     private function createProviderWithPostResponses(HttpResponse ...$responses): OpenAIProvider

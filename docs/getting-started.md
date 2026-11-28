@@ -155,7 +155,7 @@ Avoid repeating model names by setting defaults:
 ```php
 $openai = (new AIFactory())->getAI('openai', ['api_key' => getenv('OPENAI_API_KEY')]);
 
-// Set a default model for all chat requests
+// Set a default model for chat and vision requests; images, speech and transcription keep their own defaults
 $openai->setDefaultModel('gpt-4o-mini');
 
 // These will use gpt-4o-mini
