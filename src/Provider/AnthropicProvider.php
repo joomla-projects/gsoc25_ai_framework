@@ -214,7 +214,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
         }
 
         return new Response(
-            json_encode($data, JSON_PRETTY_PRINT),
+            $this->encodeJson($data, JSON_PRETTY_PRINT),
             $this->getName(),
             ['raw_response' => $data],
             200
@@ -464,7 +464,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
 
         $httpResponse = $this->makePostRequest(
             $this->getMessagesEndpoint(),
-            json_encode($payload),
+            $this->encodeJson($payload),
             $headers
         );
 
@@ -488,7 +488,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
         $payload = $this->buildChatRequestPayload($message, $options);
         $payload['stream'] = true;
 
-        $chunks = $this->makeStreamingPostRequest($this->getMessagesEndpoint(), json_encode($payload), $this->buildHeaders());
+        $chunks = $this->makeStreamingPostRequest($this->getMessagesEndpoint(), $this->encodeJson($payload), $this->buildHeaders());
 
         $content = '';
         $message = ['id' => null, 'model' => $payload['model'], 'role' => 'assistant', 'type' => 'message'];
@@ -559,7 +559,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
 
         $httpResponse = $this->makePostRequest(
             $this->getMessagesEndpoint(),
-            json_encode($payload),
+            $this->encodeJson($payload),
             $headers
         );
 

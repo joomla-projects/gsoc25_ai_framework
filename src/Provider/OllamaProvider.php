@@ -288,13 +288,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
             'destination' => $destinationModel
         ];
 
-        $jsonData = json_encode($payload);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new ProviderException(
-                $this->getName(),
-                ['message' => 'Failed to encode copy request: ' . json_last_error_msg()]
-            );
-        }
+        $jsonData = $this->encodeJson($payload);
 
         try {
             $httpResponse = $this->makePostRequest($endpoint, $jsonData);
@@ -337,13 +331,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
             'model' => $modelName
         ];
 
-        $jsonData = json_encode($payload);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new ProviderException(
-                $this->getName(),
-                ['message' => 'Failed to encode delete request: ' . json_last_error_msg()]
-            );
-        }
+        $jsonData = $this->encodeJson($payload);
 
         try {
             $httpResponse = $this->makeDeleteRequest($endpoint, $jsonData);
@@ -401,13 +389,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
         }
 
         try {
-            $jsonData = json_encode($requestData);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                throw new ProviderException(
-                    $this->getName(),
-                    ['message' => 'Failed to encode request data: ' . json_last_error_msg()]
-                );
-            }
+            $jsonData = $this->encodeJson($requestData);
 
             $response = $this->makePostRequest($endpoint, $jsonData);
 
@@ -475,7 +457,10 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
         } catch (\Exception $e) {
             throw new ProviderException(
                 $this->getName(),
-                ['message' => 'Failed to pull model: ' . $e->getMessage()]
+                ['message' => 'Failed to pull model: ' . $e->getMessage()],
+                null,
+                null,
+                $e
             );
         }
     }
@@ -642,13 +627,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
 
         $endpoint = $this->getChatEndpoint();
 
-        $jsonData = json_encode($payload);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new ProviderException(
-                $this->getName(),
-                ['message' => 'Failed to encode request data: ' . json_last_error_msg()]
-            );
-        }
+        $jsonData = $this->encodeJson($payload);
 
         $httpResponse = $this->makePostRequest(
             $endpoint,
@@ -722,13 +701,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
             }
         }
 
-        $jsonData = json_encode($payload);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new ProviderException(
-                $this->getName(),
-                ['message' => 'Failed to encode embed request: ' . json_last_error_msg()]
-            );
-        }
+        $jsonData = $this->encodeJson($payload);
 
         $httpResponse = $this->makePostRequest($this->getEmbedEndpoint(), $jsonData);
         $data = $this->parseJsonResponse($httpResponse->getBody());
@@ -740,7 +713,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
         $this->assertResponseFields($data, ['embeddings[]'], (string) $httpResponse->getBody());
 
         $embeddings = $data['embeddings'];
-        $content = json_encode(is_array($input) ? $embeddings : ($embeddings[0] ?? []));
+        $content = $this->encodeJson(is_array($input) ? $embeddings : ($embeddings[0] ?? []));
 
         $metadata = [
             'model' => $data['model'] ?? $model,
@@ -766,7 +739,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
         $models = [];
 
         foreach ($this->getAvailableModels() as $model) {
-            $response = $this->makePostRequest($this->getShowEndpoint(), json_encode(['model' => $model]));
+            $response = $this->makePostRequest($this->getShowEndpoint(), $this->encodeJson(['model' => $model]));
             $data = $this->parseJsonResponse($response->getBody());
 
             if (in_array('embedding', (array) ($data['capabilities'] ?? []), true)) {
@@ -897,13 +870,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
 
         $endpoint = $this->getGenerateEndpoint();
 
-        $jsonData = json_encode($payload);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new ProviderException(
-                $this->getName(),
-                ['message' => 'Failed to encode request data: ' . json_last_error_msg()]
-            );
-        }
+        $jsonData = $this->encodeJson($payload);
 
         $httpResponse = $this->makePostRequest(
             $endpoint,
@@ -942,7 +909,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
      */
     private function streamOllama(string $endpoint, array $payload, bool $isChat): \Generator
     {
-        $chunks = $this->makeStreamingPostRequest($endpoint, json_encode($payload), ['Content-Type' => 'application/json']);
+        $chunks = $this->makeStreamingPostRequest($endpoint, $this->encodeJson($payload), ['Content-Type' => 'application/json']);
 
         $fullContent = '';
         $lastMetadata = [];

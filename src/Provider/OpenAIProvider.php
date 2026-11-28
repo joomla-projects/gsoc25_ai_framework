@@ -1526,7 +1526,7 @@ class OpenAIProvider extends AbstractProvider implements ProviderInterface, Chat
         }
 
         $contentData = count($embeddings) === 1 ? $embeddings[0]['embedding'] : $embeddings;
-        $content = json_encode($contentData);
+        $content = $this->encodeJson($contentData);
 
         $metadata = [
             'model' => $data['model'] ?? $payload['model'],

@@ -125,6 +125,28 @@ class AIException extends \Exception
     }
 
     /**
+     * Read message, type and code from a provider error body. Handles the OpenAI and Anthropic shape
+     * {"error": {"message", "type", "code"}}, a plain {"error": "..."} (Ollama, xAI) and top-level fields.
+     *
+     * @param   array  $errorData  The decoded error body
+     *
+     * @return  array{message: ?string, type: ?string, code: ?string}  Missing or unusable values are null
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function parseErrorData(array $errorData): array
+    {
+        $nested = is_array($errorData['error'] ?? null) ? $errorData['error'] : [];
+        $text = static fn (mixed $value): ?string => is_scalar($value) && (string) $value !== '' ? (string) $value : null;
+        $message = static fn (mixed $value): ?string => $text(is_array($value) ? implode('. ', array_filter($value, 'is_scalar')) : $value);
+
+        return [
+            'message' => $message($nested['message'] ?? null) ?? (is_string($errorData['error'] ?? null) ? $text($errorData['error']) : null) ?? $message($errorData['message'] ?? null),
+            'type'    => $text($nested['type'] ?? null) ?? $text($errorData['type'] ?? null),
+            'code'    => $text($nested['code'] ?? null) ?? $text($errorData['code'] ?? null),
+        ];
+    }
+
+    /**
      * Build a detailed error message for all AI exceptions.
      *
      * @param   string        $provider           The AI provider name

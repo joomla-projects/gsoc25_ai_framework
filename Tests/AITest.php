@@ -37,4 +37,12 @@ class AITest extends TestCase
             $this->assertStringContainsString('Method generateImage is not supported by Test', $e->getMessage());
         }
     }
+
+    public function testProtectedProviderMethodsAreNotReachable(): void
+    {
+        $this->expectException(ProviderException::class);
+        $this->expectExceptionMessage('Method getOption is not supported by Test');
+
+        (new AI(new TestProvider()))->getOption('api_key');
+    }
 }

@@ -576,13 +576,7 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
         $response->getBody()->rewind();
         $errorData = json_decode($body, true);
 
-        if (!is_array($errorData)) {
-            return $body;
-        }
-
-        $message = $errorData['message'] ?? $errorData['error']['message'] ?? $errorData['error'] ?? '';
-
-        return is_string($message) ? $message : '';
+        return is_array($errorData) ? (AIException::parseErrorData($errorData)['message'] ?? '') : $body;
     }
 
     /**
@@ -1149,7 +1143,26 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
      */
     protected function encodeToolResult(mixed $result): string
     {
-        return is_string($result) ? $result : (string) json_encode($result);
+        return is_string($result) ? $result : $this->encodeJson($result);
+    }
+
+    /**
+     * Encode data as JSON, e.g. a request body.
+     *
+     * @param   mixed  $data   The data to encode
+     * @param   int    $flags  Additional json_encode() flags
+     *
+     * @return  string
+     * @throws  ProviderException  If the data cannot be encoded, e.g. because of invalid UTF-8
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function encodeJson(mixed $data, int $flags = 0): string
+    {
+        try {
+            return json_encode($data, $flags | JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new ProviderException($this->getName(), ['message' => 'Failed to encode JSON: ' . $e->getMessage()], null, null, $e);
+        }
     }
 
     /**
@@ -1280,10 +1293,10 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
     protected function validateResponse(HttpResponse $response): bool
     {
         if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-            $responseBody = $response->getBody();
-            $errorData = json_decode($responseBody, true) ?? ['message' => $responseBody];
-            $message = $errorData['message'] ?? $errorData['error']['message'] ?? 'Unknown error';
-            $providerErrorCode = $errorData['code'] ?? $errorData['error']['code'] ?? $errorData['type'] ?? $errorData['error']['type'] ?? null;
+            $responseBody = (string) $response->getBody();
+            $errorData = json_decode($responseBody, true);
+            $errorData = is_array($errorData) ? $errorData : ['message' => $responseBody];
+            $error = AIException::parseErrorData($errorData);
 
             // Handle specific HTTP status codes with appropriate exceptions
             switch ($response->getStatusCode()) {
@@ -1292,7 +1305,7 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
                     throw new AuthenticationException($this->getName(), $errorData, $response->getStatusCode());
 
                 case 429:
-                    if ($this->isQuotaError((string) $message)) {
+                    if ($this->isQuotaError($error['message'] ?? '')) {
                         throw new QuotaExceededException($this->getName(), $errorData, $response->getStatusCode());
                     }
 
@@ -1300,7 +1313,7 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
                     throw new RateLimitException($this->getName(), $errorData, $response->getStatusCode());
 
                 default:
-                    throw new ProviderException($this->getName(), $errorData, $response->getStatusCode(), $providerErrorCode);
+                    throw new ProviderException($this->getName(), $errorData, $response->getStatusCode(), $error['code'] ?? $error['type']);
             }
         }
 

@@ -266,7 +266,7 @@ trait OpenAICompatibleTrait
 
         // One image: the URL or base64 string; several: a JSON list of them
         $values = $responseFormat === '' ? [] : array_column($images, $responseFormat);
-        $content = count($values) === 1 ? $values[0] : ($values === [] ? '' : json_encode($values, JSON_PRETTY_PRINT));
+        $content = count($values) === 1 ? $values[0] : ($values === [] ? '' : $this->encodeJson($values, JSON_PRETTY_PRINT));
 
         $metadata = [
             'model' => $data['model'] ?? $payload['model'] ?? null,
@@ -370,7 +370,7 @@ trait OpenAICompatibleTrait
      */
     private function streamChatCompletion(string $endpoint, array $payload, array $headers): \Generator
     {
-        $chunks = $this->makeStreamingPostRequest($endpoint, json_encode($payload), $headers);
+        $chunks = $this->makeStreamingPostRequest($endpoint, $this->encodeJson($payload), $headers);
 
         $content = '';
         $finishReason = null;
@@ -636,13 +636,7 @@ trait OpenAICompatibleTrait
      */
     private function postJson(string $endpoint, array $payload): HttpResponse
     {
-        $json = json_encode($payload);
-
-        if ($json === false) {
-            throw new ProviderException($this->getName(), ['message' => 'Failed to encode request data: ' . json_last_error_msg()]);
-        }
-
-        return $this->makePostRequest($endpoint, $json, $this->buildHeaders());
+        return $this->makePostRequest($endpoint, $this->encodeJson($payload), $this->buildHeaders());
     }
 
     /**
