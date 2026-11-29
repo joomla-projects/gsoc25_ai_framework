@@ -233,6 +233,8 @@ print_r($response->getMetadata());  // everything the provider returned, in its 
 $response->saveFile('output.txt');  // images, audio and text
 ```
 
+Failed requests throw an exception, so a `Response` always has status 200. A reply that was cut off or refused is not an error: check `getFinishReason()` for `length` (cut off at `max_tokens`) or `content_filter` (refused or filtered).
+
 ## Next Steps
 
 - **[Features](features.md)**: conversations, streaming, tool calling, JSON output, limits, retries and logging

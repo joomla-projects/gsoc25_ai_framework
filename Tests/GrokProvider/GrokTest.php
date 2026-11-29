@@ -62,13 +62,13 @@ class GrokTest extends TestCase
         $this->assertSame(['grok-4.3', 'grok-4.6'], array_map(fn ($i) => $this->sentJson($i)['model'], [0, 1]));
     }
 
-    public function testLengthFinishReasonGives206(): void
+    public function testLengthFinishReasonKeepsStatus200(): void
     {
         $provider = $this->provider([self::CHAT => $this->completion('Truncated', 'length')]);
 
         $response = $provider->chat('Long answer please');
 
-        $this->assertSame(206, $response->getStatusCode());
+        $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('length', $response->getFinishReason());
     }
 
@@ -159,7 +159,7 @@ class GrokTest extends TestCase
         $this->assertSame('get_weather', $sent['tools'][0]['function']['name']);
         $this->assertSame('auto', $sent['tool_choice']);
 
-        $this->assertSame(202, $response->getStatusCode());
+        $this->assertSame('tool_calls', $response->getFinishReason());
         $this->assertSame([['id' => 'call_1', 'name' => 'get_weather', 'arguments' => ['city' => 'Paris']]], $response->getToolCalls());
 
         $messages = $provider->buildToolResultMessages($response, ['call_1' => ['temp_c' => 21]]);

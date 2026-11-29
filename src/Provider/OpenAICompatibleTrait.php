@@ -189,7 +189,6 @@ trait OpenAICompatibleTrait
         // Handle multiple choices - use first choice for content, but include all in metadata
         $content = (string) ($data['choices'][0]['message']['content'] ?? '');
 
-        $statusCode = $this->determineAIStatusCode($data);
         $usage = is_array($data['usage'] ?? null) ? $data['usage'] : [];
 
         $metadata = [
@@ -202,12 +201,7 @@ trait OpenAICompatibleTrait
             'tool_calls' => $this->extractToolCalls((array) ($data['choices'][0]['message'] ?? []), $responseBody)
         ] + $this->normaliseOpenAIUsage($usage);
 
-        return $this->recordResponse(new Response(
-            $content,
-            $this->getName(),
-            $metadata,
-            $statusCode
-        ));
+        return $this->recordResponse(new Response($content, $this->getName(), $metadata));
     }
 
     /**
@@ -328,37 +322,6 @@ trait OpenAICompatibleTrait
     }
 
     /**
-     * Determine status code based on OpenAI's finish_reason.
-     *
-     * @param   array  $data  Parsed OpenAI response
-     *
-     * @return  integer  Status Code
-     * @since   __DEPLOY_VERSION__
-     */
-    private function determineAIStatusCode(array $data): int
-    {
-        $finishReason = $data['choices'][0]['finish_reason'] ?? null;
-
-        switch ($finishReason) {
-            case 'stop':
-                return 200;
-
-            case 'length':
-                return 206;
-
-            case 'content_filter':
-                return 422;
-
-            case 'tool_calls':
-            case 'function_call':
-                return 202;
-
-            default:
-                return 200;
-        }
-    }
-
-    /**
      * Stream a chat completion and yield text deltas; returns the final Response.
      *
      * @param   string  $endpoint  The chat completions endpoint
@@ -421,12 +384,7 @@ trait OpenAICompatibleTrait
             'stream' => true,
         ] + $this->normaliseOpenAIUsage($usage);
 
-        return $this->recordResponse(new Response(
-            $content,
-            $this->getName(),
-            $metadata,
-            $this->determineAIStatusCode(['choices' => [['finish_reason' => $finishReason]]])
-        ));
+        return $this->recordResponse(new Response($content, $this->getName(), $metadata));
     }
 
     /**

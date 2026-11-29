@@ -82,7 +82,7 @@ class GroqTest extends TestCase
 
         $this->assertSame('llama-3.3-70b-versatile', $this->sentJson(0)['model']);
         $this->assertSame('llama-3.1-8b-instant', $this->sentJson(1)['model']);
-        $this->assertSame(206, $response->getStatusCode());
+        $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('length', $response->getFinishReason());
     }
 

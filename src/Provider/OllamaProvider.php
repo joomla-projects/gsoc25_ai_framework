@@ -967,14 +967,7 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
 
         $lastMetadata['stream'] = true;
 
-        $statusCode = isset($lastMetadata['done_reason']) ? $this->determineAIStatusCode($lastMetadata) : 200;
-
-        return $this->recordResponse(new Response(
-            $fullContent,
-            $this->getName(),
-            $lastMetadata,
-            $statusCode
-        ));
+        return $this->recordResponse(new Response($fullContent, $this->getName(), $lastMetadata));
     }
 
     /**
@@ -999,8 +992,6 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
 
         // Extract content based on whether it's a chat or generate response
         $content = (string) ($isChat ? ($data['message']['content'] ?? '') : $data['response']);
-
-        $statusCode = isset($data['done_reason']) ? $this->determineAIStatusCode($data) : 200;
 
         // Build common metadata
         $metadata = [
@@ -1049,34 +1040,6 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
             $metadata['context'] = $data['context'];
         }
 
-        return $this->recordResponse(new Response(
-            $content,
-            $this->getName(),
-            $metadata,
-            $statusCode
-        ));
-    }
-
-    private function determineAIStatusCode(array $data): int
-    {
-        $finishReason = $data['done_reason'] ?? null;
-
-        switch ($finishReason) {
-            case 'stop':
-                return 200;
-
-            case 'length':
-                return 206;
-
-            case 'content_filter':
-                return 422;
-
-            case 'tool_calls':
-            case 'function_call':
-                return 202;
-
-            default:
-                return 200;
-        }
+        return $this->recordResponse(new Response($content, $this->getName(), $metadata));
     }
 }
