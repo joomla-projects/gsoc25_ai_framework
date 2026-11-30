@@ -12,7 +12,7 @@ The Ollama Provider ([`OllamaProvider`](../../src/Provider/OllamaProvider.php)) 
 | **Embeddings** | Vector embeddings with embedding models (e.g. `nomic-embed-text`) |
 | **Model Management** | Pull, copy, delete and list local models |
 
-Missing models are pulled automatically before chat and generate. Streaming, tool calling, JSON schema output, conversations and limits are described in [Features](../features.md).
+Streaming, tool calling, JSON schema output, conversations and limits are described in [Features](../features.md).
 
 ## Prerequisites
 
@@ -30,11 +30,14 @@ use Joomla\AI\AIFactory;
 
 $ollama = (new AIFactory())->getAI('ollama', [
     'base_url' => 'http://localhost:11434', // Optional: this is the default
-    'model' => 'llama3' // Optional: default model
+    'model' => 'llama3', // Optional: default model
+    'auto_pull' => false, // Optional: download missing models before chat, generate and embeddings
 ]);
 ```
 
 No API key is needed.
+
+Missing models are not downloaded by default: the call fails with Ollama's "model not found" error. With `auto_pull` enabled, a missing model is pulled before the request. A pull can be several GB, and a wrong model name can start such a download, so only enable it when the model names come from your own configuration.
 
 ## Chat
 

@@ -466,19 +466,22 @@ class OllamaProvider extends AbstractProvider implements ProviderInterface, Chat
     }
 
     /**
-     * Ensure model is available, pulling it if necessary
+     * Pull the model first if it is missing and the auto_pull option is enabled.
      *
      * @param   string  $modelName  Name of the model to ensure
-     * @return  bool    True if model is available
+     *
+     * @return  void
      * @throws  ProviderException   If model cannot be made available
      */
-    private function ensureModelAvailable(string $modelName): bool
+    private function ensureModelAvailable(string $modelName): void
     {
-        $availableModels = $this->getAvailableModels();
-        if (!$this->checkModelExists($modelName, $availableModels)) {
+        if (!$this->getOption('auto_pull', false)) {
+            return;
+        }
+
+        if (!$this->checkModelExists($modelName, $this->getAvailableModels())) {
             $this->pullModel($modelName, true, false);
         }
-        return true;
     }
 
     /**

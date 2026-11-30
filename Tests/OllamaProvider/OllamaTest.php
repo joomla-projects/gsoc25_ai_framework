@@ -74,13 +74,33 @@ class OllamaTest extends TestCase
                 "{\"status\":\"pulling manifest\"}\n{\"status\":\"success\"}\n"
             ),
             'POST ' . self::BASE . '/api/chat' => ['message' => ['role' => 'assistant', 'content' => 'hi'], 'done' => true],
-        ]);
+        ], ['auto_pull' => true]);
 
         $this->assertSame('hi', $provider->chat('Hi', ['model' => 'mistral'])->getContent());
 
         $pull = array_values(array_filter($this->requests, fn ($r) => str_ends_with($r['url'], '/api/pull')));
         $this->assertCount(1, $pull);
         $this->assertSame(['model' => 'mistral'], json_decode($pull[0]['body'], true));
+    }
+
+    public function testMissingModelIsNotPulledByDefault(): void
+    {
+        $provider = $this->provider([
+            'GET ' . self::BASE . '/api/tags' => ['models' => []],
+            'POST ' . self::BASE . '/api/chat' => $this->jsonResponse(['error' => 'model "mistral" not found, try pulling it first'], 404),
+        ]);
+
+        try {
+            $provider->chat('Hi', ['model' => 'mistral']);
+            $this->fail('Expected ProviderException');
+        } catch (ProviderException $e) {
+            $this->assertStringContainsString('model "mistral" not found', $e->getMessage());
+        }
+
+        $this->assertSame(
+            ['GET ' . self::BASE . '/api/tags', 'POST ' . self::BASE . '/api/chat'],
+            array_map(fn ($r) => $r['method'] . ' ' . $r['url'], $this->requests)
+        );
     }
 
     public function testPullOfUnknownModelThrowsInvalidArgument(): void
@@ -248,10 +268,10 @@ class OllamaTest extends TestCase
     /**
      * Provider whose /api/tags lists llama3 and nomic-embed-text, plus the given routes.
      */
-    private function provider(array $routes): OllamaProvider
+    private function provider(array $routes, array $options = []): OllamaProvider
     {
         $routes += ['GET ' . self::BASE . '/api/tags' => self::TAGS];
 
-        return new OllamaProvider(['max_retries' => 0], $this->routingHttpFactory($routes));
+        return new OllamaProvider($options + ['max_retries' => 0], $this->routingHttpFactory($routes));
     }
 }
