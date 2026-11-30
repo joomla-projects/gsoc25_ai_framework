@@ -56,6 +56,14 @@ class ModerationTest extends TestCase
         $this->assertTrue($provider->isContentFlagged($result));
     }
 
+    public function testIsContentFlaggedChecksEveryResult()
+    {
+        $provider = $this->createProviderWithResponses();
+
+        $this->assertTrue($provider->isContentFlagged(['results' => [['flagged' => false], ['flagged' => true]]]));
+        $this->assertFalse($provider->isContentFlagged(['results' => [['flagged' => false], ['flagged' => false]]]));
+    }
+
     public function testModerateThrowsInvalidModel()
     {
         // Test 3: Test moderate method raises InvalidArgumentException on invalid model

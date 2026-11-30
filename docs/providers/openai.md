@@ -28,7 +28,10 @@ use Joomla\AI\AIFactory;
 $openai = (new AIFactory())->getAI('openai', [
     'api_key' => getenv('OPENAI_API_KEY'), // Required: the key is only read from this option
     'base_url' => 'https://api.openai.com/v1', // Optional: custom endpoint
-    'model' => 'gpt-4o-mini', // Optional: default model
+    'model' => 'gpt-4o-mini', // Optional: default chat and vision model
+    'image_model' => 'dall-e-2', // Optional: default for image generation, edits and variations
+    'speech_model' => 'gpt-4o-mini-tts', // Optional: default text-to-speech model
+    'transcription_model' => 'gpt-4o-transcribe', // Optional: default transcription model (translation always uses whisper-1)
     'timeout' => 60, // Optional: request timeout in seconds
     'http_options' => [], // Optional: passed to HttpFactory::getHttp()
 ]);
@@ -376,13 +379,20 @@ You can also subclass the provider and override `getDefaultCapabilities()`.
 
 ### Content Safety
 
-Before the API call, the framework sends these inputs to the moderation endpoint:
-- Chat and vision messages
+Moderation is on by default. Before the API call, the framework sends these inputs to the moderation endpoint (`omni-moderation-latest`):
+- Chat and vision: the new user input. That is the message, or with the `messages` option the user turns after the last assistant or tool turn, including image URLs. The `system` prompt and earlier turns are not checked again, and a turn that only sends tool results is not checked.
 - Image generation and editing prompts
 - Text-to-speech text
 - Embedding input
 
-Flagged content throws an `AIException` and is not sent. Each check is an extra request. To skip automatic moderation, set the `moderate_input` provider option to `false`:
+Flagged content throws an `AIException` and is not sent. If any of several inputs is flagged, the whole request is blocked.
+
+What this costs:
+- One extra request before every call. OpenAI does not charge for moderation, but it adds the latency of a second round trip.
+- The moderation request is not counted against your [limits](../features.md#limits), but it is blocked like the call once a limit is reached.
+- If the moderation request fails (an outage, a rate limit), the call fails with it and nothing is sent.
+
+Keep it on when the input comes from your site's users. If the input is your own (fixed prompts, admin-only tools, batch jobs), you can turn it off with the `moderate_input` provider option:
 
 ```php
 $openai = (new AIFactory())->getAI('openai', ['api_key' => $apiKey, 'moderate_input' => false]);

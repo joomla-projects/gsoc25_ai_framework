@@ -23,23 +23,17 @@ class ProviderException extends AIException
      * @param   string|array       $errorData          The error message or error data array
      * @param   int|null           $httpStatusCode     HTTP status code (if available)
      * @param   string|int|null    $providerErrorCode  Provider-specific error code (if available)
+     * @param   \Throwable|null    $previous           The exception that caused this one
      *
      * @since   __DEPLOY_VERSION__
      */
-    public function __construct(string $provider, string|array $errorData, ?int $httpStatusCode = null, string|int|null $providerErrorCode = null)
+    public function __construct(string $provider, string|array $errorData, ?int $httpStatusCode = null, string|int|null $providerErrorCode = null, ?\Throwable $previous = null)
     {
-        $context = ['error_data' => $errorData];
-        $errorType = 'Unknown Error';
-        if (is_array($errorData)) {
-            $providerErrorCode = $providerErrorCode ?? $errorData['code'] ?? $errorData['error']['code'] ?? null;
-            $errorType = $errorData['type'] ?? $errorData['error']['type'] ?? $errorType;
-            $message = $errorData['message'] ?? $errorData['error']['message'] ?? $errorData['error'] ?? 'Unknown provider error';
-        } else {
-            $message = $errorData;
-        }
+        $error = is_array($errorData) ? self::parseErrorData($errorData) : ['message' => $errorData, 'type' => null, 'code' => null];
+        $providerErrorCode = $providerErrorCode !== null ? (string) $providerErrorCode : $error['code'];
 
-        $detailedMessage = $this->buildDetailedMessage($provider, $errorType, $message, $httpStatusCode, $providerErrorCode);
-        parent::__construct($detailedMessage, $provider, $context, null, $httpStatusCode, $providerErrorCode);
+        $detailedMessage = $this->buildDetailedMessage($provider, $error['type'] ?? 'Unknown Error', $error['message'] ?? 'Unknown provider error', $httpStatusCode, $providerErrorCode);
+        parent::__construct($detailedMessage, $provider, ['error_data' => $errorData], $previous, $httpStatusCode, $providerErrorCode);
     }
 
     /**

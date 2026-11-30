@@ -12,6 +12,7 @@ namespace Joomla\AI;
 use Joomla\Http\Http;
 use Joomla\Http\HttpFactory;
 use Joomla\Http\Response as HttpResponse;
+use Joomla\AI\Exception\AIException;
 use Joomla\AI\Exception\AuthenticationException;
 use Joomla\AI\Exception\InvalidArgumentException;
 use Joomla\AI\Exception\LimitExceededException;
@@ -51,14 +52,6 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
      * @since  __DEPLOY_VERSION__
      */
     protected HttpFactory $httpFactory;
-
-    /**
-     * The default model to use for API requests.
-     *
-     * @var    string|null
-     * @since  __DEPLOY_VERSION__
-     */
-    protected ?string $defaultModel = null;
 
     /**
      * PSR-3 logger
@@ -118,40 +111,6 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
     protected function getOption(string $key, mixed $default = null): mixed
     {
         return $this->options[$key] ?? $default;
-    }
-
-    /**
-     * Set the default model to use for API requests.
-     *
-     * @param   string  $model  The model name to set as default
-     * @since   __DEPLOY_VERSION__
-     */
-    public function setDefaultModel(string $model): static
-    {
-        $this->defaultModel = $model;
-        return $this;
-    }
-
-    /**
-     * Unset the default model, reverting to provider-specific defaults.
-     *
-     * @since   __DEPLOY_VERSION__
-     */
-    public function unsetDefaultModel(): static
-    {
-        $this->defaultModel = null;
-        return $this;
-    }
-
-    /**
-     * Get the current default model.
-     *
-     * @return  string|null  The current default model or null if not set
-     * @since   __DEPLOY_VERSION__
-     */
-    public function getDefaultModel(): ?string
-    {
-        return $this->defaultModel;
     }
 
     /**
@@ -617,13 +576,7 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
         $response->getBody()->rewind();
         $errorData = json_decode($body, true);
 
-        if (!is_array($errorData)) {
-            return $body;
-        }
-
-        $message = $errorData['message'] ?? $errorData['error']['message'] ?? $errorData['error'] ?? '';
-
-        return is_string($message) ? $message : '';
+        return is_array($errorData) ? (AIException::parseErrorData($errorData)['message'] ?? '') : $body;
     }
 
     /**
@@ -1190,7 +1143,26 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
      */
     protected function encodeToolResult(mixed $result): string
     {
-        return is_string($result) ? $result : (string) json_encode($result);
+        return is_string($result) ? $result : $this->encodeJson($result);
+    }
+
+    /**
+     * Encode data as JSON, e.g. a request body.
+     *
+     * @param   mixed  $data   The data to encode
+     * @param   int    $flags  Additional json_encode() flags
+     *
+     * @return  string
+     * @throws  ProviderException  If the data cannot be encoded, e.g. because of invalid UTF-8
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function encodeJson(mixed $data, int $flags = 0): string
+    {
+        try {
+            return json_encode($data, $flags | JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new ProviderException($this->getName(), ['message' => 'Failed to encode JSON: ' . $e->getMessage()], null, null, $e);
+        }
     }
 
     /**
@@ -1321,10 +1293,10 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
     protected function validateResponse(HttpResponse $response): bool
     {
         if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-            $responseBody = $response->getBody();
-            $errorData = json_decode($responseBody, true) ?? ['message' => $responseBody];
-            $message = $errorData['message'] ?? $errorData['error']['message'] ?? 'Unknown error';
-            $providerErrorCode = $errorData['code'] ?? $errorData['error']['code'] ?? $errorData['type'] ?? $errorData['error']['type'] ?? null;
+            $responseBody = (string) $response->getBody();
+            $errorData = json_decode($responseBody, true);
+            $errorData = is_array($errorData) ? $errorData : ['message' => $responseBody];
+            $error = AIException::parseErrorData($errorData);
 
             // Handle specific HTTP status codes with appropriate exceptions
             switch ($response->getStatusCode()) {
@@ -1333,7 +1305,7 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
                     throw new AuthenticationException($this->getName(), $errorData, $response->getStatusCode());
 
                 case 429:
-                    if ($this->isQuotaError((string) $message)) {
+                    if ($this->isQuotaError($error['message'] ?? '')) {
                         throw new QuotaExceededException($this->getName(), $errorData, $response->getStatusCode());
                     }
 
@@ -1341,7 +1313,7 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
                     throw new RateLimitException($this->getName(), $errorData, $response->getStatusCode());
 
                 default:
-                    throw new ProviderException($this->getName(), $errorData, $response->getStatusCode(), $providerErrorCode);
+                    throw new ProviderException($this->getName(), $errorData, $response->getStatusCode(), $error['code'] ?? $error['type']);
             }
         }
 
@@ -1380,23 +1352,22 @@ abstract class AbstractProvider implements ProviderInterface, LoggerAwareInterfa
     }
 
     /**
-     * Apply moderation to the input if the provider implements ModerationInterface.
-     * Can be disabled with the "moderate_input" provider option.
+     * Throw if the input is flagged by moderation. Only applies to providers implementing
+     * ModerationInterface, and can be disabled with the "moderate_input" provider option.
      *
-     * @param   string|array  $input    The input to moderate (text or images)
-     * @param   array         $options  Additional options for moderation
+     * @param   string|array  $input  Text or multimodal input; empty input is not checked
      *
-     * @return  bool
+     * @throws  AIException  If the content is flagged
      * @since   __DEPLOY_VERSION__
      */
-    protected function moderateInput(string|array $input, array $options = []): bool
+    protected function assertNotFlagged(string|array $input): void
     {
-        // Check if the provider supports moderation and it is enabled
-        if (!($this instanceof ModerationInterface) || !$this->getOption('moderate_input', true)) {
-            return false;
+        if ($input === '' || $input === [] || !($this instanceof ModerationInterface) || !$this->getOption('moderate_input', true)) {
+            return;
         }
 
-        $moderationResult = $this->moderate($input, $options);
-        return $this->isContentFlagged($moderationResult);
+        if ($this->isContentFlagged($this->moderate($input))) {
+            throw new AIException('Content flagged by moderation system and blocked.', $this->getName(), [], null, null, null);
+        }
     }
 }

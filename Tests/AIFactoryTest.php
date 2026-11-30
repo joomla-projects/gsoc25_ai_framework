@@ -105,6 +105,7 @@ class AIFactoryTest extends TestCase
         } catch (ProviderException $e) {
             $this->assertSame('PROVIDER_CREATION_FAILED', $e->getProviderErrorCode());
             $this->assertStringContainsString('boom', $e->getMessage());
+            $this->assertInstanceOf(\RuntimeException::class, $e->getPrevious());
         }
     }
 

@@ -150,13 +150,14 @@ echo "Vision analysis: " . $vision->getContent() . "\n";
 
 ## Setting Default Models
 
-Avoid repeating model names by setting defaults:
+Avoid repeating model names by setting defaults when the provider is created:
 
 ```php
-$openai = (new AIFactory())->getAI('openai', ['api_key' => getenv('OPENAI_API_KEY')]);
-
-// Set a default model for all chat requests
-$openai->setDefaultModel('gpt-4o-mini');
+$openai = (new AIFactory())->getAI('openai', [
+    'api_key' => getenv('OPENAI_API_KEY'),
+    'model' => 'gpt-4o-mini',      // chat and vision
+    'image_model' => 'dall-e-3',   // images; speech_model and transcription_model work the same way
+]);
 
 // These will use gpt-4o-mini
 $response1 = $openai->chat("Hello!");
@@ -164,12 +165,6 @@ $response2 = $openai->chat("How are you?");
 
 // Override the default for one request
 $response3 = $openai->chat("Complex task", ['model' => 'gpt-4o']);
-
-// Back to default
-$response4 = $openai->chat("Simple task");
-
-// Clear the default
-$openai->unsetDefaultModel();
 ```
 
 ## Error Handling
@@ -237,6 +232,8 @@ print_r($response->getMetadata());  // everything the provider returned, in its 
 
 $response->saveFile('output.txt');  // images, audio and text
 ```
+
+Failed requests throw an exception, so a `Response` always has status 200. A reply that was cut off or refused is not an error: check `getFinishReason()` for `length` (cut off at `max_tokens`) or `content_filter` (refused or filtered).
 
 ## Next Steps
 

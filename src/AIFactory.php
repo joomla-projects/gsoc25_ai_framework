@@ -139,7 +139,8 @@ class AIFactory
                     'original_error' => $e->getMessage()
                 ],
                 null,
-                'PROVIDER_CREATION_FAILED'
+                'PROVIDER_CREATION_FAILED',
+                $e
             );
         }
     }

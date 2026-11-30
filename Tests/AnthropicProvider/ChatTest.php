@@ -80,7 +80,8 @@ class ChatTest extends TestCase
 
         $response = $provider->chat('Continue until you hit the limit.');
 
-        $this->assertSame(429, $response->getStatusCode());
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('length', $response->getFinishReason());
         $metadata = $response->getMetadata();
         $this->assertSame('max_tokens', $metadata['stop_reason']);
     }

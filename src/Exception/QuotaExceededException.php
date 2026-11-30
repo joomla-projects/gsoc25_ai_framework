@@ -26,22 +26,11 @@ class QuotaExceededException extends AIException
      */
     public function __construct(string $provider, array $errorData, ?int $httpStatusCode)
     {
-        $context = ['error_data' => $errorData];
-        $providerErrorCode = $errorData['code'] ?? $errorData['error']['code'] ?? null;
-        $errorType = $errorData['type'] ?? $errorData['error']['type'] ?? 'Quota Exceeded';
-        $message = $errorData['message'] ?? $errorData['error']['message'] ?? $errorData['error'] ?? null;
+        $error = self::parseErrorData($errorData);
+        $message = $error['message'] ?? ($error['code'] !== null ? 'Error: ' . $error['code'] : 'Quota exceeded error');
 
-        if (is_array($message)) {
-            $message = implode('. ', $message);
-        }
-        if (!$message) {
-            $code = $providerErrorCode;
-            $message = $code ? "Error: $code" : 'Quota exceeded error';
-        }
-
-        $detailedMessage = $this->buildDetailedMessage($provider, $errorType, $message, $httpStatusCode, $providerErrorCode);
-
-        parent::__construct($detailedMessage, $provider, $context, null, $httpStatusCode, $providerErrorCode);
+        $detailedMessage = $this->buildDetailedMessage($provider, $error['type'] ?? 'Quota Exceeded', $message, $httpStatusCode, $error['code']);
+        parent::__construct($detailedMessage, $provider, ['error_data' => $errorData], null, $httpStatusCode, $error['code']);
     }
 
     /**

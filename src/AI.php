@@ -16,6 +16,7 @@ use Joomla\AI\Interface\ChatInterface;
 /**
  * AI client class.
  *
+ * @mixin  AbstractProvider
  * @since  __DEPLOY_VERSION__
  */
 class AI
@@ -52,7 +53,7 @@ class AI
      */
     public function __call(string $method, array $arguments): mixed
     {
-        if (method_exists($this->provider, $method)) {
+        if (is_callable([$this->provider, $method])) {
             return $this->provider->$method(...$arguments);
         }
 

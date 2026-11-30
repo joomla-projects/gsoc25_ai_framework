@@ -214,7 +214,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
         }
 
         return new Response(
-            json_encode($data, JSON_PRETTY_PRINT),
+            $this->encodeJson($data, JSON_PRETTY_PRINT),
             $this->getName(),
             ['raw_response' => $data],
             200
@@ -232,7 +232,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
      */
     private function buildChatRequestPayload(string $message, array $options = []): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', self::DEFAULT_MODEL);
+        $model = $options['model'] ?? $this->getOption('model', self::DEFAULT_MODEL);
         $maxTokens = $options['max_tokens'] ?? 1024;
 
         $messages = $options['messages'] ?? [
@@ -413,7 +413,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
      */
     private function buildVisionRequestPayload(string $message, string $image, array $options = []): array
     {
-        $model = $options['model'] ?? $this->defaultModel ?? $this->getOption('model', self::DEFAULT_MODEL);
+        $model = $options['model'] ?? $this->getOption('model', self::DEFAULT_MODEL);
         $maxTokens = $options['max_tokens'] ?? 1024;
 
         // Determine image format and validate
@@ -464,7 +464,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
 
         $httpResponse = $this->makePostRequest(
             $this->getMessagesEndpoint(),
-            json_encode($payload),
+            $this->encodeJson($payload),
             $headers
         );
 
@@ -488,7 +488,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
         $payload = $this->buildChatRequestPayload($message, $options);
         $payload['stream'] = true;
 
-        $chunks = $this->makeStreamingPostRequest($this->getMessagesEndpoint(), json_encode($payload), $this->buildHeaders());
+        $chunks = $this->makeStreamingPostRequest($this->getMessagesEndpoint(), $this->encodeJson($payload), $this->buildHeaders());
 
         $content = '';
         $message = ['id' => null, 'model' => $payload['model'], 'role' => 'assistant', 'type' => 'message'];
@@ -538,7 +538,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
             'stream' => true,
         ] + $this->normaliseUsage($usage['input_tokens'] ?? null, $usage['output_tokens'] ?? null);
 
-        return $this->recordResponse(new Response($content, $this->getName(), $metadata, $this->determineAIStatusCode(['stop_reason' => $stopReason])));
+        return $this->recordResponse(new Response($content, $this->getName(), $metadata));
     }
 
     /**
@@ -559,7 +559,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
 
         $httpResponse = $this->makePostRequest(
             $this->getMessagesEndpoint(),
-            json_encode($payload),
+            $this->encodeJson($payload),
             $headers
         );
 
@@ -607,8 +607,6 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
             }
         }
 
-        $statusCode = $this->determineAIStatusCode($data);
-
         $metadata = [
             'id' => $data['id'] ?? null,
             'model' => $data['model'] ?? null,
@@ -626,12 +624,7 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
             $data['usage']['output_tokens'] ?? null
         );
 
-        return $this->recordResponse(new Response(
-            $content,
-            $this->getName(),
-            $metadata,
-            $statusCode
-        ));
+        return $this->recordResponse(new Response($content, $this->getName(), $metadata));
     }
 
     /**
@@ -651,30 +644,6 @@ class AnthropicProvider extends AbstractProvider implements ProviderInterface, C
             'refusal' => 'content_filter',
             default => $stopReason,
         };
-    }
-
-    /**
-     * Determine status code based on Anthropic's stop_reason.
-     *
-     * @param array $data Parsed Anthropic response
-     * @return int Status code
-     */
-    private function determineAIStatusCode(array $data): int
-    {
-        $stopReason = $data['stop_reason'] ?? null;
-
-        switch ($stopReason) {
-            case 'end_turn':
-                return 200;
-            case 'max_tokens':
-                return 429;
-            case 'refusal':
-                return 403;
-            case null:
-                return 200; // Streaming: message_start event
-            default:
-                return 200;
-        }
     }
 
     /**
